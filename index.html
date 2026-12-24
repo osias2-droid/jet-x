@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>LuckyJet Suivi</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --win: #22c55e;
+      --loss: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      max-width: 520px;
+      padding: 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    h1 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+    }
+    .badge {
+      border: none;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .badge-paper { background: #0369a1; color: #e0f2fe; }
+    .badge-real { background: #b45309; color: #fef3c7; }
+    .warn-box {
+      margin-bottom: 12px;
+      border-left: 3px solid var(--warn);
+      border-radius: 8px;
+      background: #172033;
+      padding: 8px 10px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .card {
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
+      padding: 12px;
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+    .stat-val {
+      display: block;
+      margin-top: 2px;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      padding: 10px 14px;
+      color: #0f172a;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.sec { background: #334155; color: var(--text); }
+    button.danger { background: var(--loss); color: #fff; }
+    button.win { background: var(--win); color: #052e16; }
+    button:active { transform: scale(0.98); opacity: 0.85; }
+    .msg {
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #0f172a;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      white-space: pre-line;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #0f172a;
+      padding: 4px 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .chip.ok { border-color: #166534; color: var(--win); }
+    .chip.low { border-color: #7f1d1d; color: var(--loss); }
+    .pending-box {
+      margin-top: 10px;
+      border: 1px dashed var(--accent);
+      border-radius: 8px;
+      background: #0c2238;
+      padding: 10px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>
+    <span>LuckyJet Suivi</span>
+    <button id="modeBtn" class="badge badge-paper" onclick="toggleMode()">SIMULATION</button>
+  </h1>
+
+  <div class="warn-box">
+    Cet outil ne predit rien. Avec un RTP de 97 %, chaque mise perd en moyenne environ 3 %.
+  </div>
+
+  <div class="card">
+    <h2>Bankroll & limites du jour</h2>
+    <div class="grid">
+      <div>Solde actuel <span id="balVal" class="stat-val">10000.00</span></div>
+      <div>Debut de journee <span id="dayVal" class="stat-val">10000.00</span></div>
+      <div>Stop-loss (-15 %) <span id="slVal" class="stat-val" style="color:var(--loss)">8500.00</span></div>
+      <div>Take-profit (+25 %) <span id="tpVal" class="stat-val" style="color:var(--win)">12500.00</span></div>
+    </div>
+    <div class="row">
+      <input id="bankrollInput" type="number" step="0.01" placeholder="Nouveau capital">
+      <button class="sec" onclick="setBankroll()">Definir</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Pari test & cible</h2>
+    <div class="row" style="margin-top:0">
+      <input id="targetInput" type="number" step="0.01" min="1.01" max="100" placeholder="Cible, ex. 1.5">
+      <button class="sec" onclick="setTarget()">Cible</button>
+    </div>
+    <div id="targetInfo" style="margin-top:6px;color:var(--muted);font-size:0.82rem"></div>
+    <div id="pendingArea"></div>
+    <div class="row">
+      <button id="predictBtn" class="win" style="flex:1" onclick="startBet()">Lancer le pari</button>
+      <button id="cancelBtn" class="danger" onclick="cancelBet()" style="display:none">Annuler</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Saisir la cote reelle</h2>
+    <div class="row" style="margin-top:0">
+      <input id="multInput" type="text" inputmode="decimal" placeholder="Ex. 1.85" onkeydown="if(event.key==='Enter') submitMultiplier()">
+      <button onclick="submitMultiplier()">Valider</button>
+    </div>
+    <div id="feedback" class="msg" style="display:none"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="display:flex;justify-content:space-between;align-items:center">
+      <span>15 dernieres cotes</span>
+      <button class="sec" style="padding:4px 8px;font-size:0.75rem" onclick="deleteLast()">Supprimer derniere</button>
+    </h2>
+    <div id="historyChips" class="chips"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="display:flex;justify-content:space-between;align-items:center">
+      <span>Statistiques</span>
+      <button class="sec" style="padding:4px 8px;font-size:0.75rem" onclick="exportCSV()">Exporter CSV</button>
+    </h2>
+    <div id="statsBox" style="font-size:0.9rem;line-height:1.55"></div>
+  </div>
+
+  <script>
+    const RTP = 0.97;
+    const STOP_LOSS = 0.15;
+    const TAKE_PROFIT = 0.25;
+    const START = 10000;
+    const KEY = "luckyjet_suivi_v2";
+
+    function todayUTC() { return new Date().toISOString().slice(0, 10); }
+
+    function loadState() {
+      let s = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (!s) {
+        s = {
+          paper: true,
+          bal_paper: START, bal_real: START,
+          day_paper: START, day_real: START,
+          day: todayUTC(), target: 1.5, stake_pct: 0.01,
+          next_hid: 1, next_pid: 1,
+          history: [], predictions: []
+        };
+      }
+      if (s.day !== todayUTC()) {
+        s.day = todayUTC();
+        s.day_paper = s.bal_paper;
+        s.day_real = s.bal_real;
+      }
+      saveState(s);
+      return s;
+    }
+
+    function saveState(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
+    function account(s) {
+      return s.paper
+        ? { bal: s.bal_paper, start: s.day_paper, mode: "SIMULATION" }
+        : { bal: s.bal_real, start: s.day_real, mode: "REEL" };
+    }
+    function getPending(s) { return s.predictions.find(p => p.status === "pending") || null; }
+
+    function allowedStake(s) {
+      const { bal, start } = account(s);
+      const floor = start * (1 - STOP_LOSS);
+      if (bal <= floor + 0.01) return { stake: 0, blocked: "Stop-loss du jour atteint." };
+      if (bal >= start * (1 + TAKE_PROFIT) - 0.01) return { stake: 0, blocked: "Objectif du jour atteint." };
+      const stake = Math.floor(Math.min(bal * s.stake_pct, bal - floor) * 100) / 100;
+      return stake > 0
+        ? { stake, blocked: null }
+        : { stake: 0, blocked: "Solde insuffisant." };
+    }
+
+    function showMsg(txt) {
+      const el = document.getElementById("feedback");
+      el.style.display = "block";
+      el.textContent = txt;
+    }
+
+    function toggleMode() {
+      const s = loadState();
+      if (getPending(s)) return showMsg("Terminez ou annulez le pari en attente.");
+      s.paper = !s.paper;
+      saveState(s);
+      render();
+    }
+
+    function setBankroll() {
+      const input = document.getElementById("bankrollInput");
+      const value = Number(String(input.value).replace(",", "."));
+      if (!Number.isFinite(value) || value <= 0) return showMsg("Capital invalide.");
+      const s = loadState();
+      if (getPending(s)) return showMsg("Terminez ou annulez le pari en attente.");
+      if (s.paper) { s.bal_paper = value; s.day_paper = value; }
+      else { s.bal_real = value; s.day_real = value; }
+      input.value = "";
+      saveState(s);
+      render();
+    }
+
+    function setTarget() {
+      const input = document.getElementById("targetInput");
+      const target = Number(String(input.value).replace(",", "."));
+      if (!Number.isFinite(target) || target < 1.01 || target > 100) return showMsg("Cible invalide.");
+      const s = loadState();
+      s.target = target;
+      saveState(s);
+      input.value = "";
+      render();
+      showMsg("Cible mise a jour: " + target.toFixed(2) + "x");
+    }
+
+    function startBet() {
+      const s = loadState();
+      if (getPending(s)) return showMsg("Un pari est deja en attente.");
+      const limit = allowedStake(s);
+      if (limit.blocked) return showMsg(limit.blocked);
+      s.predictions.push({
+        id: s.next_pid++, status: "pending", target: s.target,
+        stake: limit.stake, date: new Date().toISOString()
+      });
+      saveState(s);
+      render();
+      showMsg("Pari lance. Saisissez la cote obtenue.");
+    }
+
+    function cancelBet() {
+      const s = loadState();
+      const pending = getPending(s);
+      if (!pending) return;
+      pending.status = "cancelled";
+      saveState(s);
+      render();
+      showMsg("Pari annule.");
+    }
+
+    function submitMultiplier() {
+      const input = document.getElementById("multInput");
+      const multiplier = Number(String(input.value).replace(",", "."));
+      if (!Number.isFinite(multiplier) || multiplier < 1.01 || multiplier > 1000) return showMsg("Cote invalide.");
+      const s = loadState();
+      const pending = getPending(s);
+      if (!pending) return showMsg("Aucun pari en attente.");
+
+      const won = multiplier >= pending.target;
+      const profit = won ? pending.stake * (pending.target - 1) : -pending.stake;
+      pending.status = won ? "win" : "loss";
+      pending.multiplier = multiplier;
+      pending.profit = profit;
+      pending.resolved = new Date().toISOString();
+
+      s.history.push({
+        id: s.next_hid++, multiplier, date: new Date().toISOString(),
+        mode: s.paper ? "simulation" : "reel"
+      });
+      s.history = s.history.slice(-100);
+
+      if (s.paper) s.bal_paper += profit;
+      else s.bal_real += profit;
+
+      input.value = "";
+      saveState(s);
+      render();
+      showMsg(won
+        ? "Resultat: gagnant a " + multiplier.toFixed(2) + "x. Profit " + profit.toFixed(2) + "."
+        : "Resultat: perdant a " + multiplier.toFixed(2) + "x. Perte " + Math.abs(profit).toFixed(2) + ".");
+    }
+
+    function deleteLast() {
+      const s = loadState();
+      if (!s.history.length) return;
+      s.history.pop();
+      saveState(s);
+      render();
+    }
+
+    function exportCSV() {
+      const s = loadState();
+      const rows = [["date", "cote", "mode"]];
+      s.history.forEach(h => rows.push([h.date, h.multiplier, h.mode]));
+      const csv = rows.map(row => row.map(v => '"' + String(v).replaceAll('"', '""') + '"').join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "luckyjet-cotes.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function render() {
+      const s = loadState();
+      const { bal, start } = account(s);
+      document.getElementById("balVal").textContent = bal.toFixed(2);
+      document.getElementById("dayVal").textContent = start.toFixed(2);
+      document.getElementById("slVal").textContent = (start * (1 - STOP_LOSS)).toFixed(2);
+      document.getElementById("tpVal").textContent = (start * (1 + TAKE_PROFIT)).toFixed(2);
+      document.getElementById("targetInput").placeholder = "Cible, ex. " + s.target.toFixed(2);
+      document.getElementById("targetInfo").textContent =
+        "Cible actuelle " + s.target.toFixed(2) + "x - probabilite cible simple " +
+        Math.min(100, RTP / s.target * 100).toFixed(1) + "%";
+
+      const modeBtn = document.getElementById("modeBtn");
+      modeBtn.textContent = s.paper ? "SIMULATION" : "REEL";
+      modeBtn.className = s.paper ? "badge badge-paper" : "badge badge-real";
+
+      const pending = getPending(s);
+      document.getElementById("pendingArea").innerHTML = pending
+        ? '<div class="pending-box">En attente: <b>' + pending.target.toFixed(2) + 'x</b><br>Mise: ' + pending.stake.toFixed(2) + '</div>'
+        : "";
+      document.getElementById("cancelBtn").style.display = pending ? "block" : "none";
+      document.getElementById("predictBtn").style.flex = pending ? "1" : "1";
+
+      document.getElementById("historyChips").innerHTML = s.history.length
+        ? s.history.slice(-15).reverse().map(h => {
+            const win = h.multiplier >= s.target;
+            return '<span class="chip ' + (win ? "ok" : "low") + '">' + h.multiplier.toFixed(2) + 'x</span>';
+          }).join("")
+        : '<span class="chip">Aucune cote saisie</span>';
+
+      const predictions = s.predictions.filter(p => p.status !== "pending");
+      const wins = predictions.filter(p => p.status === "win").length;
+      const losses = predictions.filter(p => p.status === "loss").length;
+      const profit = predictions.reduce((sum, p) => sum + (p.profit || 0), 0);
+      document.getElementById("statsBox").innerHTML =
+        "Gagnants: " + wins + "<br>Perdants: " + losses +
+        "<br>Profit/Perte suivi: " + profit.toFixed(2) +
+        "<br>Cotes saisies: " + s.history.length;
+    }
+
+    render();
+  </script>
+</body>
+</html>
